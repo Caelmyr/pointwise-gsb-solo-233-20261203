@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>NetFold · Photoelasticity workbench</title>
+  <link rel="stylesheet" href="/assets/survey.css">
+  <script src="/assets/survey.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <a class="brand" href="/" aria-label="NetFold home"><span class="logo" aria-hidden="true"></span>NetFold</a>
+    <div class="survey-picker">
+      <label for="survey-select">Batch</label>
+      <select id="survey-select" aria-label="Batch"></select>
+    </div>
+    <div class="mast-actions">
+      <button id="new-survey">New batch</button>
+      <button id="open-demo" class="primary">Open synthetic paper shell</button>
+    </div>
+  </header>
+  <main class="workspace">
+    <aside class="capture-rail" aria-label="Batch captures">
+      <div class="rail-header">
+        <h1 id="survey-title">Photoelasticity workbench</h1>
+        <span id="survey-location"></span>
+      </div>
+      <div class="rail-action">
+        <h2>Captures</h2>
+        <button id="upload-capture" disabled>Upload</button>
+      </div>
+      <div id="capture-list"></div>
+      <details id="capture-history"><summary>Capture dates and coverage</summary><div id="capture-history-list"></div></details>
+      <section class="rail-action"><h2>Spot readings</h2><button id="save-spot" disabled>Save spot</button></section>
+      <div id="spots"></div>
+      <a id="spot-contact" hidden>Download spot sheet</a>
+    </aside>
+    <div class="centre">
+      <nav class="tabs" aria-label="Workbench views">
+        <button id="measure-tab" aria-current="page">Check photograph</button>
+        <button id="results-tab">Saved findings <span id="result-count"></span></button>
+        <button id="exchange-tab">Exchange</button>
+      </nav>
+      <section id="measure-panel">
+        <div class="image-toolbar">
+          <div>
+            <h2 id="capture-name">Original detector image</h2>
+            <p id="capture-info">Open the synthetic paper-shell photographs or import an original photograph.</p>
+          </div>
+          <div class="viewer-actions">
+            <label>View<select id="view-style"><option value="original">Original photo</option><option value="luminance">Luminance</option><option value="support">Measured support</option></select></label>
+            <label>Palette<select id="palette"><option value="relief">Atlas</option><option value="icefire">Ice / fire</option><option value="moss">Moss</option><option value="gray">Grey</option></select></label>
+            <button id="clear-marks" disabled>Clear marks</button>
+            <a id="download-native-photo" hidden>Download original photo</a>
+            <a id="download-native-mask" hidden>Download original mask</a>
+          </div>
+        </div>
+        <div class="image-stage" id="stage">
+          <p id="empty-view">No capture selected</p>
+          <div id="figure" hidden><img id="capture-image" alt="Native detector image"><canvas id="overlay" aria-label="Draw measurement vertices"></canvas></div>
+        </div>
+        <div class="scale-line">
+          <span id="scale-left">Luminance</span><span class="gradient" id="gradient"></span><span id="scale-right"></span>
+          <span id="cursor-position"></span>
+        </div>
+        <div class="measure-note">
+          <div><span id="drawing-instructions"></span><span id="marks-status"></span></div>
+          <p id="point-reading"></p>
+        </div>
+      </section>
+      <section id="results-panel" hidden>
+        <section class="section-head"><h2>Saved findings</h2><p>Inspect recorded evidence, review findings and download the measured data.</p></section>
+        <form id="findings-filter" class="review-form">
+          <label>Search findings<input name="query" type="search" maxlength="130" placeholder="Capture, operation or reviewer"></label>
+          <label>Review<select name="review"><option value="any">Any review state</option><option value="verified">Verified</option><option value="retake">Retake requested</option><option value="unreviewed">Awaiting review</option></select></label>
+          <button type="submit">Filter findings</button><button id="clear-findings-filter" type="button">Clear filter</button>
+        </form>
+        <p id="filter-count" aria-live="polite" hidden></p>
+        <div id="saved-list" class="findings"></div>
+        <article id="saved-detail" hidden>
+          <div class="image-toolbar"><div><h2 id="saved-title"></h2><p id="saved-info"></p></div><label>Layer<select id="result-layer"></select></label></div>
+          <p id="saved-disposition" class="disposition" hidden></p>
+          <div class="image-stage result-image"><img id="saved-image" alt="Saved measurement result"></div>
+          <div id="saved-stats"></div>
+          <div id="saved-data"></div>
+          <section id="review-controls">
+            <h3>Inspection decision</h3>
+            <div id="eligible"></div>
+            <form id="review-form" class="review-form">
+              <label>Inspector initials<input id="reviewer" maxlength="50" required></label>
+              <label>Notes<input id="review-note" maxlength="700"></label>
+              <button id="verify-result" type="submit" class="primary">Verify finding</button>
+              <button id="retake-result" type="button">Request retake</button>
+            </form>
+            <div id="status-history"></div>
+          </section>
+          <div class="downloads">
+            <button id="reproduce-result">Reproduce from captures</button>
+            <a id="download-paper-mesh">Download textured paper mesh</a><a id="download-cut-guide">Download millimetre cut guide</a>
+            <a id="download-plate">Download finding image</a>
+            <a id="download-grid">Download grid</a>
+            <label>Table<select id="table-choice"></select></label><a id="download-table">Download table</a>
+          </div>
+        </article>
+      </section>
+      <section id="exchange-panel" hidden>
+        <section class="section-head"><h2>Evidence exchange</h2><p>Exchange findings with original photographs and their support masks.</p></section>
+        <div id="exchange-items"></div>
+        <label class="check"><input id="with-original" type="checkbox" checked>Include original photograph and mask files</label>
+        <button id="export-exchange" class="primary">Export field archive</button>
+        <button id="export-field-sheet">Print field sheet PDF</button>
+        <hr>
+        <form id="batch-form"><label>Import a capture ZIP<input name="bundle" type="file" accept=".zip,application/zip" required></label><button type="submit">Preview import</button><button type="button" id="batch-commit" disabled>Import captures</button><a href="/api/intake/example.json">Manifest example</a></form>
+        <div id="batch-verification"></div>
+        <hr>
+        <form id="check-exchange"><label>Verify a received ZIP<input name="bundle" type="file" accept=".zip,application/zip" required></label><button type="submit">Verify archive</button></form>
+        <div id="exchange-verification"></div>
+        <button id="restore-exchange" hidden>Restore as a separate batch</button>
+      </section>
+    </div>
+    <aside class="tool-rail" aria-label="Measurement tools">
+      <div class="tool-header"><h2>Inspection tools</h2></div>
+      <label for="operation">Operation</label>
+      <select id="operation" aria-label="Measurement operation"></select>
+      <div id="other-captures" class="field"></div>
+      <details id="attached-beam" hidden>
+        <summary>Bending-beam reference</summary>
+        <label><input id="attach-beam" type="checkbox"> Use photographed beam calibration</label>
+        <div id="beam-captures" class="field" hidden></div>
+        <label id="beam-match-label" hidden><input id="beam-match" type="checkbox"> The specimen and beam used the same material and illumination</label>
+      </details>
+      <div id="parameter-fields"></div>
+      <div id="control-patches" hidden></div>
+      <details><summary>Additional parameters</summary><label>Advanced options (JSON)<textarea id="advanced" rows="4" placeholder="{}"></textarea></label></details>
+      <div class="tool-actions"><button id="preview" disabled>Preview</button><button id="save" class="primary" disabled>Save finding</button></div>
+      <p id="notice" aria-live="polite"></p>
+      <section id="analysis-result" hidden><h3 id="analysis-title">Measurement</h3><div id="analysis-stats"></div><div id="analysis-details"></div></section>
+    </aside>
+  </main>
+
+  <dialog id="survey-dialog"><form id="survey-form">
+    <h2>New specimen batch</h2>
+    <label>Batch name<input name="title" maxlength="100" required></label>
+    <label>Local collection reference<input name="location" maxlength="150"></label>
+    <div class="dialog-actions"><button type="button" data-close="survey-dialog">Cancel</button><button type="submit" class="primary">Create batch</button></div>
+  </form></dialog>
+  <dialog id="upload-dialog"><form id="upload-form">
+    <h2>Import original detector image</h2>
+    <label>Photograph name<input name="name" maxlength="100" required></label>
+    <label>Original detector image (PNG, TIFF, JPEG or WebP)<input type="file" name="photo" accept=".png,.tif,.tiff,.jpg,.jpeg,.webp" required></label>
+    <label>Photographed support mask (optional)<input type="file" name="support" accept=".png,.tif,.tiff"></label>
+    <div class="form-columns">
+      <label>Camera sampling (mm/px)<input type="number" name="mm_per_pixel" value="0.5" step="any" required></label>
+      <label>Capture view<select name="specimen_kind"><option>unrecorded</option><option>paper_net</option><option>folded_view</option><option>reference</option></select></label>
+      <label>Camera label<input name="instrument" maxlength="80"></label>
+      <label>Image orientation<select name="orientation"><option>unrecorded</option><option>upright</option><option>turn-right</option><option>turn-down</option><option>turn-left</option></select></label>
+      <label>Study phase<select name="specimen_part"><option>unrecorded</option><option>front</option><option>back</option><option>formed</option></select></label>
+      <label>Illumination note<select name="light_mode"><option>unrecorded</option><option>transmitted</option><option>reflected</option><option>raking</option></select></label>
+    </div>
+    <label>Capture time (ISO, optional)<input name="captured_at" placeholder="2026-11-15T08:30:00Z"></label>
+    <div class="dialog-actions"><button type="button" data-close="upload-dialog">Cancel</button><button type="submit" class="primary">Import photograph</button></div>
+  </form></dialog>
+  <dialog id="spot-dialog"><form id="spot-form">
+    <h2>Save spot reading</h2>
+    <label>Spot name<input name="title" maxlength="80" required></label>
+    <label>Notes<input name="notes" maxlength="500"></label>
+    <label>Radius (px)<input name="radius" type="number" min="0" max="30" value="0"></label>
+    <div class="dialog-actions"><button type="button" data-close="spot-dialog">Cancel</button><button type="submit" class="primary">Save reading</button></div>
+  </form></dialog>
+</body>
+</html>

@@ -1,0 +1,16 @@
+name: netfold-236
+services:
+  workbench:
+    build: .
+    image: netfold:236
+    network_mode: bridge
+    init: true
+    ports:
+      - "127.0.0.1:${NETFOLD_HOST_PORT:-20636}:8080"
+    environment:
+      NETFOLD_DATA: /data
+      OPENBLAS_NUM_THREADS: '1'
+    volumes:
+      - paper-shell-library:/data
+volumes:
+  paper-shell-library:

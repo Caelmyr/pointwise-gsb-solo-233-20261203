@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from . import colour, colour_change, cover, contours, shell_tools, fabrication, lineaments, native_check, optical_quality, quality, reflectance, registration, render, scale, texture, transects
+from . import colour, colour_change, cover, contours, shell_tools, fabrication, lineaments, native_check, optical_quality, quality, reflectance, registration, render, scale, texture, transects, thick_ops
 from .store import hash_data, json_text
 from .values import InputError, mapping, record_id, sequence
 
@@ -43,6 +43,10 @@ class Operation:
 
 
 TOOLS = OrderedDict([
+    ("corner-adoption", Operation("Thick card corner relief adoption", "Thick card corner", 1, 1, "none", thick_ops.adoption_report, {}, "uncertain", "mm")),
+    ("corner-trim-guide", Operation("Thick corner flat-net trim guide", "Thick card corner", 1, 1, "none", thick_ops.trim_guide, {}, "uncertain", "mm")),
+    ("corner-formed-view", Operation("Thick corner formed solid preview", "Thick card corner", 1, 1, "none", thick_ops.formed_preview, {}, "bare_substrate", "mm")),
+    ("corner-return-check", Operation("Thick corner independent return check", "Thick card corner", 2, 2, "none", thick_ops.return_check, {}, "uncertain", "pixels")),
     ("mark-distance", Operation("Two original marks after folding", "Shell geometry", 1, 1, "none", fabrication.mark_distance, {"paper_points":[[205,200],[295,200]]}, "selection", "mm")),
     ("shell-topology", Operation("Folded shell boundary topology", "Shell geometry", 1, 1, "none", fabrication.physical_topology, {"seam_tolerance_mm":.05}, "selection", "mm")),
     ("crease-ink", Operation("Original crease-line support", "Paper net", 1, 1, "none", fabrication.crease_ink, {"crease_dark_max":100,"crease_half_width_px":2}, "gaps", "original code")),

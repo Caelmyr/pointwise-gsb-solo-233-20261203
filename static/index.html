@@ -17,6 +17,7 @@
     </div>
     <div class="mast-actions">
       <button id="new-survey">New batch</button>
+      <button id="open-corner">Thick card corner</button>
       <button id="open-demo" class="primary">Open synthetic paper shell</button>
     </div>
   </header>
@@ -160,6 +161,15 @@
     </div>
     <label>Capture time (ISO, optional)<input name="captured_at" placeholder="2026-11-15T08:30:00Z"></label>
     <div class="dialog-actions"><button type="button" data-close="upload-dialog">Cancel</button><button type="submit" class="primary">Import photograph</button></div>
+  </form></dialog>
+  <dialog id="corner-dialog"><form id="corner-form">
+    <h2>Thick card corner work order</h2>
+    <label>Work order<select name="card_file" id="corner-card-select"></select></label>
+    <label>Vertical corner relief face<select name="vertical_relief_face" id="corner-relief-select">
+      <option value="">Choose after comparing the two relief options</option>
+    </select></label>
+    <p class="dialog-note">The base panel stays untouched. The relief face choice decides which wall panel loses its strip beside the shared vertical corner; each option guarantees one of the two original marks.</p>
+    <div class="dialog-actions"><button type="button" data-close="corner-dialog">Cancel</button><button type="submit" class="primary">Open corner survey</button></div>
   </form></dialog>
   <dialog id="spot-dialog"><form id="spot-form">
     <h2>Save spot reading</h2>

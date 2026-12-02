@@ -3,6 +3,7 @@
 from io import BytesIO
 from pathlib import Path
 import os
+from contextlib import closing
 from mimetypes import guess_type
 import json
 import re
@@ -12,6 +13,7 @@ from flask import Flask, g, jsonify, make_response, request, send_file
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from .archive import create_exchange, public_check, verify_exchange
+from .corner_demo import corner_frames, list_cards, load_card, order_payload
 from .demo import TRAINING_LABEL, TRAINING_SOURCE, survey_frames
 from .export import capture_uploads, encoded_csv, fields_for, graphic, grid_csv
 from .frame import Scene, from_upload
@@ -127,6 +129,36 @@ def create_app(data_root=None):
         workspace = store.create_demo(TRAINING_SOURCE, TRAINING_LABEL, "Measured paper faces and rigid folded polyhedral shell", survey_frames())
         return jsonify(workspace)
 
+    @app.get("/api/corner-cards")
+    def corner_cards():
+        return jsonify(cards=list_cards(store.root))
+
+    @app.post("/api/workspaces/corner-demo")
+    def corner_demo():
+        data = payload()
+        card_file = data.get("card_file", "corner-card.json")
+        order, root = load_card(card_file, store.root)
+        if data.get("vertical_relief_face"):
+            order["vertical_relief_face"] = data["vertical_relief_face"]
+        frames = corner_frames(order, root)
+        source = "Thick card corner · " + card_file
+        with closing(store.connect()) as conn:
+            existing = conn.execute("SELECT id FROM workspace WHERE source=?", (source,)).fetchone()
+        if existing is not None:
+            return store.find_workspace(existing["id"])
+        workspace = store.create_workspace(order["title"], "Thick card relief adoption sample")
+        with store.transaction() as conn:
+            conn.execute("UPDATE workspace SET source=? WHERE id=?", (source, workspace["id"]))
+            for frame in frames:
+                conn.execute("INSERT INTO capture VALUES (?,?,?,?,?,?,?,?,?)",
+                             store._capture_fields(workspace["id"], frame))
+        return jsonify(store.find_workspace(workspace["id"])), 201
+
+    @app.get("/api/corner-cards/<card_file>/params")
+    def corner_card_params(card_file):
+        order, _ = load_card(card_file, store.root)
+        return jsonify(order_payload(order))
+
     @app.get("/api/workspaces/<workspace_id>")
     def workspace_read(workspace_id):
         overview = store.find_workspace(workspace_id)
@@ -237,6 +269,13 @@ def create_app(data_root=None):
         from .fabrication import mesh_package
         result = store.find_result(result_id)
         store.verify_result_sources(result)
+        thick_ops = {"corner-adoption", "corner-trim-guide", "corner-formed-view", "corner-return-check"}
+        if result.operation in thick_ops:
+            from .thick_fabrication import thick_mesh_package
+            capture = store.find_capture(result.captures[0], result.workspace_id)
+            frame = store.load_frame(capture)
+            return download(thick_mesh_package(frame, result.params), "application/zip",
+                            "netfold-thick-corner-mesh.zip")
         paper_ops = {"paper-faces", "crease-ledger", "folded-pose", "seam-fit", "shell-view",
                      "surface-probe", "crossings", "face-angles", "cut-guide", "fold-motion",
                      "silhouette-compare", "shell-topology", "crease-ink", "face-print", "source-position", "mark-distance"}
@@ -248,9 +287,16 @@ def create_app(data_root=None):
 
     @app.get("/api/results/<result_id>/cut-guide.svg")
     def paper_cut_guide(result_id):
-        from .fabrication import net_svg
         result = store.find_result(result_id)
         store.verify_result_sources(result)
+        thick_ops = {"corner-adoption", "corner-trim-guide", "corner-formed-view", "corner-return-check"}
+        if result.operation in thick_ops:
+            from .thick_fabrication import thick_cut_svg
+            capture = store.find_capture(result.captures[0], result.workspace_id)
+            frame = store.load_frame(capture)
+            return download(thick_cut_svg(frame, result.params), "image/svg+xml",
+                            "netfold-thick-corner-cut-guide.svg")
+        from .fabrication import net_svg
         capture = store.find_capture(result.captures[0], result.workspace_id)
         frame = store.load_frame(capture)
         if not result.operation in {"cut-guide", "folded-pose", "shell-view", "paper-faces", "crease-ledger"}:

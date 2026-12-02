@@ -1,7 +1,7 @@
 "use strict";
 
 const element = id => document.getElementById(id);
-const state = { workspaces: [], captures: [], survey: null, current: null, spots: [], tools: {}, points: [], pixel: null, results: [], visibleResults: null, active: null, tab: "measure", batch: null };
+const state = { workspaces: [], captures: [], survey: null, current: null, spots: [], tools: {}, points: [], pixel: null, results: [], visibleResults: null, active: null, tab: "measure", batch: null, cornerOrder: null, cornerRelief: null, cornerSurveyId: null, cornerOrders: {} };
 const labels = {
   minimum_cover:"Required coverage", min_coverage:"Required scale support",
   minimum_support:"Required image support", blue_trace_threshold:"Blue trace-cue threshold",
@@ -30,6 +30,7 @@ const palettes = {
   moss:"linear-gradient(90deg,#0a181a,#167053,#abc069,#f9efa7)",
 };
 const tabs = ["measure", "results", "exchange"];
+const CORNER_OPS = new Set(["corner-adoption", "corner-trim-guide", "corner-formed-view", "corner-return-check"]);
 
 const fetchJSON = async (url, opts = {}) => {
   const response = await fetch(url, opts);
@@ -307,6 +308,10 @@ function updateFields() {
     "crease-ink":"Read actual dark crease strokes and independent missing support along the marked hinge.",
     "surface-probe":"Set view_x and view_y to trace a folded-view pixel back to the original sheet.",
     "fold-motion":"Sample a simultaneous fold. Clear samples do not certify the complete continuous motion.",
+    "corner-adoption":"Full 0.6 mm stock prisms are relieved with planar through-cuts normal to each print. Compare both vertical relief options before adopting one.",
+    "corner-trim-guide":"Amber fill is the original stock removed by the through-cut; magenta is the retained printed polygon to cut.",
+    "corner-formed-view":"Printed fronts keep original texture; grey faces are unprinted cut edge and back stock.",
+    "corner-return-check":"Select an independent formed return as the second capture. Same fixed camera grid; an equal outline with another raw edge face is flagged.",
   }[operation()] || instructions[tool.drawing];
   const examples = {};
   element("advanced").placeholder = JSON.stringify(examples[operation()] || {});
@@ -407,6 +412,12 @@ function inputForMeasurement(save) {
   for (const input of document.querySelectorAll("[data-parameter]")) {
     if (!input.value || input.disabled) continue;
     params[input.dataset.parameter] = input.type === "number" ? Number(input.value) : input.value;
+  }
+  if (CORNER_OPS.has(operation()) && state.cornerOrder && state.survey?.id === state.cornerSurveyId) {
+    params.thick_corner_order = state.cornerOrder;
+    if (state.cornerRelief) params.vertical_relief_face = state.cornerRelief;
+  } else if (CORNER_OPS.has(operation()) && state.survey?.id !== state.cornerSurveyId) {
+    throw new Error("Open a thick card corner survey with the Thick card corner button first.");
   }
   const custom = element("advanced").value.trim();
   if (custom || operation() === "scale") {
@@ -715,6 +726,38 @@ click("open-demo",async () => {
   await listSurveys();
   await loadSurvey(survey.id);
   notice("Synthetic paper net and formed-view originals are ready.");
+});
+click("open-corner",async () => {
+  const data = await fetchJSON("/api/corner-cards");
+  const cardSelect = element("corner-card-select");
+  cardSelect.replaceChildren(...data.cards.map(card => option(card.card_file, card.title)));
+  await fillCornerReliefChoices();
+  element("corner-dialog").showModal();
+});
+async function fillCornerReliefChoices() {
+  const cardFile = element("corner-card-select").value;
+  const payload = await fetchJSON("/api/corner-cards/" + encodeURIComponent(cardFile) + "/params");
+  const order = payload.thick_corner_order;
+  state.cornerOrders ||= {};
+  state.cornerOrders[cardFile] = order;
+  const relief = element("corner-relief-select");
+  const wallOption = value => option(value, value);
+  relief.replaceChildren(option("", "Choose after comparing the two relief options"),
+    ...order.fold_options.faces.filter(face => face.id !== order.base_face).map(face => wallOption(face.id)));
+}
+on("corner-card-select","change",() => fillCornerReliefChoices().catch(err));
+submit("corner-form",async () => {
+  const form = element("corner-form");
+  const cardFile = form.elements.card_file.value;
+  const vertical = form.elements.vertical_relief_face.value || null;
+  const survey = await fetchJSON("/api/workspaces/corner-demo",
+    json({card_file: cardFile, vertical_relief_face: vertical}));
+  state.cornerOrder = state.cornerOrders?.[cardFile] || null;
+  state.cornerRelief = vertical;
+  state.cornerSurveyId = survey.id;
+  await listSurveys();
+  await loadSurvey(survey.id);
+  notice("Thick corner work order opened; relief adoption operations are listed under Thick card corner.");
 });
 click("new-survey",() => element("survey-dialog").showModal());
 click("upload-capture",() => element("upload-dialog").showModal());
